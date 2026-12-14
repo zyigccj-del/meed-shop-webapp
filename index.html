@@ -21,11 +21,22 @@
   html,body{height:100%;}
   body{
     margin:0;
-    background:var(--bg);
     color:var(--text);
     font-family:'Inter',system-ui,sans-serif;
     padding-top:env(safe-area-inset-top,0);
     padding-bottom:env(safe-area-inset-bottom,0);
+    background:linear-gradient(120deg,
+      #120a2e, #3a1468, #7c2cf2, #0e6e6e, #1a2b5c, #4a0e5c, #120a2e);
+    background-size:400% 400%;
+    animation:shimmer 18s ease infinite;
+  }
+  @keyframes shimmer{
+    0%{background-position:0% 50%;}
+    50%{background-position:100% 50%;}
+    100%{background-position:0% 50%;}
+  }
+  @media (prefers-reduced-motion: reduce){
+    body{animation:none;}
   }
   h1,h2,h3{font-family:'Space Grotesk',system-ui,sans-serif; margin:0;}
 
@@ -77,7 +88,7 @@
   .buy-bar{
     position:fixed; left:0; right:0; bottom:0;
     padding:12px 16px calc(14px + env(safe-area-inset-bottom,0));
-    background:linear-gradient(to top, var(--bg) 60%, transparent);
+    background:linear-gradient(to top, rgba(8,8,16,0.85) 60%, transparent);
   }
   .buy-btn{
     width:100%; border:none; border-radius:14px; padding:15px 0;
@@ -101,7 +112,6 @@
   <p class="shop-sub">Обери розмір і оформи заявку на купівлю</p>
   <div class="grid" id="grid"></div>
 </div>
-
 <div id="detail">
   <div class="detail-image-wrap">
     <button class="back-btn" onclick="showCatalog()">←</button>
@@ -126,8 +136,8 @@ const tg = window.Telegram?.WebApp;
 tg?.ready();
 tg?.expand();
 
-// Каталог захардкожений под один товар; при появлении второго товара
-// просто добавь ещё один объект в этот массив.
+// Каталог захардкожений під один товар; при появі другого товару
+// просто додай ще один об'єкт у цей масив.
 const PRODUCTS = [
   {
     id: 1,
@@ -144,7 +154,7 @@ let currentProduct = null;
 
 function renderCatalog() {
   const grid = document.getElementById('grid');
-  grid.innerHTML = PRODUCTS.map(p => `
+  grid.innerHTML = PRODUCTS.map(p => 
     <div class="card" onclick="openProduct(${p.id})">
       <img src="${p.image}" alt="${p.title}">
       <div class="card-body">
@@ -152,7 +162,7 @@ function renderCatalog() {
         <div class="card-price">${p.price}₴</div>
       </div>
     </div>
-  `).join('');
+  ).join('');
 }
 
 function openProduct(id) {
@@ -163,7 +173,7 @@ function openProduct(id) {
   document.getElementById('detail-price').textContent = currentProduct.price + '₴';
   document.getElementById('detail-desc').textContent = currentProduct.description;
   document.getElementById('sizes').innerHTML = currentProduct.sizes.map(s =>
-    `<div class="size-pill" data-size="${s}" onclick="selectSize('${s}')">${s}</div>`
+    <div class="size-pill" data-size="${s}" onclick="selectSize('${s}')">${s}</div>
   ).join('');
   updateBuyButton();
   document.getElementById('catalog').style.display = 'none';
@@ -189,7 +199,7 @@ function updateBuyButton() {
   const btn = document.getElementById('buy-btn');
   if (selectedSize) {
     btn.disabled = false;
-    btn.textContent = `Купити, розмір ${selectedSize} — ${currentProduct.price}₴`;
+    btn.textContent = Купити, розмір ${selectedSize} — ${currentProduct.price}₴;
   } else {
     btn.disabled = true;
     btn.textContent = 'Обери розмір';
