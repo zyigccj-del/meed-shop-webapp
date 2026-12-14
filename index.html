@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Meed Shop</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0c0f14;
+    --card: #161b22;
+    --card-edge: #232a33;
+    --text: #eef1f5;
+    --muted: #8b93a1;
+    --accent: #7c7cf2;
+    --accent-ink: #0c0f14;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',system-ui,sans-serif;
+    padding-top:env(safe-area-inset-top,0);
+    padding-bottom:env(safe-area-inset-bottom,0);
+  }
+  h1,h2,h3{font-family:'Space Grotesk',system-ui,sans-serif; margin:0;}
+
+  #catalog{padding:18px 16px 24px;}
+  .shop-title{font-size:22px; letter-spacing:-0.01em; margin-bottom:4px;}
+  .shop-sub{color:var(--muted); font-size:13px; margin-bottom:18px;}
+
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+  .card{
+    background:var(--card);
+    border:1px solid var(--card-edge);
+    border-radius:16px;
+    overflow:hidden;
+    cursor:pointer;
+  }
+  .card img{width:100%; aspect-ratio:1/1; object-fit:cover; display:block;}
+  .card-body{padding:10px 12px 12px;}
+  .card-title{font-size:13px; line-height:1.3; margin-bottom:6px;}
+  .card-price{font-size:14px; font-weight:600; color:var(--accent);}
+
+  #detail{display:none; height:100%; flex-direction:column;}
+  #detail.open{display:flex;}
+  .detail-image-wrap{position:relative;}
+  .detail-image-wrap img{width:100%; aspect-ratio:1/1; object-fit:cover; display:block;}
+  .back-btn{
+    position:absolute; top:14px; left:14px;
+    width:36px; height:36px; border-radius:50%;
+    background:rgba(12,15,20,0.6); backdrop-filter:blur(6px);
+    display:flex; align-items:center; justify-content:center;
+    color:var(--text); font-size:18px; border:none;
+  }
+  .detail-body{padding:18px 16px 100px; flex:1; overflow-y:auto;}
+  .detail-title{font-size:20px; margin-bottom:6px;}
+  .detail-price{font-size:18px; font-weight:700; color:var(--accent); margin-bottom:14px;}
+  .detail-desc{color:var(--muted); font-size:14px; line-height:1.5; margin-bottom:22px;}
+
+  .size-label{font-size:13px; color:var(--muted); margin-bottom:8px;}
+  .sizes{display:flex; gap:10px; margin-bottom:8px;}
+  .size-pill{
+    flex:1; text-align:center; padding:12px 0;
+    border-radius:12px; border:1px solid var(--card-edge);
+    background:var(--card); color:var(--text);
+    font-size:15px; font-weight:600;
+  }
+  .size-pill.selected{
+    border-color:var(--accent); background:var(--accent); color:var(--accent-ink);
+  }
+
+  .buy-bar{
+    position:fixed; left:0; right:0; bottom:0;
+    padding:12px 16px calc(14px + env(safe-area-inset-bottom,0));
+    background:linear-gradient(to top, var(--bg) 60%, transparent);
+  }
+  .buy-btn{
+    width:100%; border:none; border-radius:14px; padding:15px 0;
+    background:var(--accent); color:var(--accent-ink);
+    font-size:16px; font-weight:700; font-family:'Space Grotesk',sans-serif;
+  }
+  .buy-btn:disabled{opacity:0.4;}
+
+  #toast{
+    position:fixed; left:16px; right:16px; bottom:24px;
+    background:var(--card); border:1px solid var(--card-edge);
+    border-radius:12px; padding:14px 16px; font-size:14px;
+    display:none;
+  }
+</style>
+</head>
+<body>
+
+<div id="catalog">
+  <h1 class="shop-title">Meed Shop</h1>
+  <p class="shop-sub">Обери розмір і оформи заявку на купівлю</p>
+  <div class="grid" id="grid"></div>
+</div>
+
+<div id="detail">
+  <div class="detail-image-wrap">
+    <button class="back-btn" onclick="showCatalog()">←</button>
+    <img id="detail-img" src="" alt="">
+  </div>
+  <div class="detail-body">
+    <h2 class="detail-title" id="detail-title"></h2>
+    <div class="detail-price" id="detail-price"></div>
+    <p class="detail-desc" id="detail-desc"></p>
+    <div class="size-label">Розмір</div>
+    <div class="sizes" id="sizes"></div>
+  </div>
+  <div class="buy-bar">
+    <button class="buy-btn" id="buy-btn" disabled onclick="buy()">Обери розмір</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const tg = window.Telegram?.WebApp;
+tg?.ready();
+tg?.expand();
+
+// Каталог захардкожений под один товар; при появлении второго товара
+// просто добавь ещё один объект в этот массив.
+const PRODUCTS = [
+  {
+    id: 1,
+    title: "Худі Philipp Plein 'Lil Boo'",
+    description: "Чорне худі з принтом стразами, капюшон на шнурку.",
+    price: 2399,
+    image: "assets/hoodie_plein_lilboo.jpg",
+    sizes: ["M", "L"]
+  }
+];
+
+let selectedSize = null;
+let currentProduct = null;
+
+function renderCatalog() {
+  const grid = document.getElementById('grid');
+  grid.innerHTML = PRODUCTS.map(p => `
+    <div class="card" onclick="openProduct(${p.id})">
+      <img src="${p.image}" alt="${p.title}">
+      <div class="card-body">
+        <div class="card-title">${p.title}</div>
+        <div class="card-price">${p.price}₴</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function openProduct(id) {
+  currentProduct = PRODUCTS.find(p => p.id === id);
+  selectedSize = null;
+  document.getElementById('detail-img').src = currentProduct.image;
+  document.getElementById('detail-title').textContent = currentProduct.title;
+  document.getElementById('detail-price').textContent = currentProduct.price + '₴';
+  document.getElementById('detail-desc').textContent = currentProduct.description;
+  document.getElementById('sizes').innerHTML = currentProduct.sizes.map(s =>
+    `<div class="size-pill" data-size="${s}" onclick="selectSize('${s}')">${s}</div>`
+  ).join('');
+  updateBuyButton();
+  document.getElementById('catalog').style.display = 'none';
+  document.getElementById('detail').classList.add('open');
+  tg?.BackButton?.show();
+}
+
+function showCatalog() {
+  document.getElementById('detail').classList.remove('open');
+  document.getElementById('catalog').style.display = 'block';
+  tg?.BackButton?.hide();
+}
+
+function selectSize(size) {
+  selectedSize = size;
+  document.querySelectorAll('.size-pill').forEach(el => {
+    el.classList.toggle('selected', el.dataset.size === size);
+  });
+  updateBuyButton();
+}
+
+function updateBuyButton() {
+  const btn = document.getElementById('buy-btn');
+  if (selectedSize) {
+    btn.disabled = false;
+    btn.textContent = `Купити, розмір ${selectedSize} — ${currentProduct.price}₴`;
+  } else {
+    btn.disabled = true;
+    btn.textContent = 'Обери розмір';
+  }
+}
+
+function buy() {
+  if (!selectedSize || !currentProduct) return;
+  const payload = { product_id: currentProduct.id, size: selectedSize };
+  if (tg?.sendData) {
+    tg.sendData(JSON.stringify(payload));
+    tg.close();
+  } else {
+    showToast('Відкрий це через кнопку в Telegram-боті, щоб оформити заявку.');
+  }
+}
+
+function showToast(text) {
+  const t = document.getElementById('toast');
+  t.textContent = text;
+  t.style.display = 'block';
+  setTimeout(() => { t.style.display = 'none'; }, 3000);
+}
+
+tg?.BackButton?.onClick(showCatalog);
+renderCatalog();
+</script>
+</body>
+</html>
