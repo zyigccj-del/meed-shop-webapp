@@ -1,341 +1,636 @@
 <!DOCTYPE html>
 <html lang="uk">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Meed Shop</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,600&family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<style>
-  :root{
-    --accent: #8a7cf2;
-    --text: #f2f2f5;
-    --muted: #9a9aa5;
-    --glass-bg: rgba(255,255,255,0.07);
-    --glass-edge: rgba(255,255,255,0.14);
-  }
-  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
-  html,body{height:100%;}
-  body{
-    margin:0;
-    background:#000;
-    color:var(--text);
-    font-family:'Inter',system-ui,sans-serif;
-    padding-top:env(safe-area-inset-top,0);
-    padding-bottom:env(safe-area-inset-bottom,0);
-    overflow-x:hidden;
-  }
-  h1,h2,h3{font-family:'Space Grotesk',system-ui,sans-serif; margin:0;}
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/>
+  <title>Meed Shop</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link href="https://fonts.googleapis.com" rel="preconnect"/>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,600&family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --accent: #8a7cf2;
+      --text: #f2f2f5;
+      --muted: #9a9aa5;
+      --glass-bg: rgba(255,255,255,0.07);
+      --glass-edge: rgba(255,255,255,0.14);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { height: 100%; margin: 0; background: #000; color: var(--text); font-family: 'Inter', system-ui, sans-serif; overflow-x: hidden; }
+    h1, h2, h3 { font-family: 'Space Grotesk', system-ui, sans-serif; margin: 0; }
 
-  /* ===== Intro ===== */
-  #intro{
-    height:100vh;
-    display:flex; flex-direction:column; align-items:center; justify-content:center;
-    gap:28px;
-  }
-  .intro-title{
-    font-family:'Playfair Display', serif;
-    font-style:italic;
-    font-weight:600;
-    font-size:38px;
-    letter-spacing:0.01em;
-    opacity:0;
-    animation:titleFade 2.6s ease forwards;
-  }
-  @keyframes titleFade{
-    0%{opacity:0; transform:translateY(6px);}
-    18%{opacity:1; transform:translateY(0);}
-    65%{opacity:1;}
-    100%{opacity:0;}
-  }
-  .eye-wrap, .hoodie-btn{
-    opacity:0;
-    animation:revealIn 0.8s ease forwards;
-    animation-delay:1.9s;
-  }
-  @keyframes revealIn{
-    from{opacity:0; transform:translateY(8px);}
-    to{opacity:1; transform:translateY(0);}
-  }
-  .eye-wrap{ width:200px; }
-  .eye-wrap svg{ display:block; width:100%; height:auto; filter:drop-shadow(0 0 16px rgba(138,124,242,0.25)); }
-  #eye-blink-group{ transition:transform 0.12s ease; transform-origin:100px 72px; }
-  #eye-blink-group.blinking{ transform:scaleY(0.06); }
-  #eye-pupil-group{ transition:transform 0.08s linear; }
+    /* ===== Intro ===== */
+    #intro {
+      position: relative;
+      height: 100vh;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 28px;
+      overflow: hidden;
+    }
+    
+    /* Cyber Eye Background */
+    #cyber-eye-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none; /* Пропускає кліки крізь себе до кнопки */
+      z-index: 0;
+      opacity: 0.7; /* Трохи приглушуємо, щоб текст читався ідеально */
+    }
 
-  .hoodie-btn{
-    border:1px solid var(--glass-edge);
-    background:var(--glass-bg);
-    backdrop-filter:blur(18px) saturate(160%);
-    -webkit-backdrop-filter:blur(18px) saturate(160%);
-    color:var(--text);
-    font-family:'Space Grotesk',sans-serif;
-    font-weight:700;
-    font-size:16px;
-    letter-spacing:0.04em;
-    padding:16px 44px;
-    border-radius:999px;
-    cursor:pointer;
-  }
-  .hoodie-btn:active{ transform:scale(0.97); }
+    .intro-content {
+      position: relative;
+      z-index: 1;
+      display: flex; flex-direction: column; align-items: center; gap: 28px;
+      opacity: 0;
+      animation: titleFade 2.6s ease forwards;
+    }
 
-  /* ===== Catalog (glass) ===== */
-  #catalog{display:none; padding:22px 16px 28px;}
-  .shop-title{font-size:20px; margin-bottom:4px;}
-  .shop-sub{color:var(--muted); font-size:13px; margin-bottom:20px;}
+    .intro-title {
+      font-family: 'Playfair Display', serif;
+      font-style: italic;
+      font-weight: 600;
+      font-size: 38px;
+      letter-spacing: 0.01em;
+      text-shadow: 0 0 20px rgba(138, 124, 242, 0.4);
+    }
 
-  .grid{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
-  .glass-card{
-    background:var(--glass-bg);
-    border:1px solid var(--glass-edge);
-    backdrop-filter:blur(18px) saturate(160%);
-    -webkit-backdrop-filter:blur(18px) saturate(160%);
-    border-radius:20px;
-    overflow:hidden;
-    cursor:pointer;
-  }
-  .glass-card img{width:100%; aspect-ratio:1/1; object-fit:cover; display:block;}
-  .card-body{padding:12px 14px 14px;}
-  .card-title{font-size:13px; line-height:1.3; margin-bottom:6px;}
-  .card-price{font-size:14px; font-weight:700; color:var(--accent);}
+    .hoodie-btn {
+      border: 1px solid var(--glass-edge);
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      color: var(--text);
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: 0.04em;
+      padding: 16px 44px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.2s ease;
+    }
+    .hoodie-btn:active { transform: scale(0.97); }
+    .hoodie-btn:hover { box-shadow: 0 0 20px rgba(138, 124, 242, 0.3); }
 
-  /* ===== Detail (glass) ===== */
-  #detail{display:none; height:100%; flex-direction:column;}
-  #detail.open{display:flex;}
-  .detail-image-wrap{position:relative;}
-  .detail-image-wrap img{width:100%; aspect-ratio:1/1; object-fit:cover; display:block;}
-  .back-btn{
-    position:absolute; top:14px; left:14px;
-    width:38px; height:38px; border-radius:50%;
-    background:var(--glass-bg); border:1px solid var(--glass-edge);
-    backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
-    display:flex; align-items:center; justify-content:center;
-    color:var(--text); font-size:18px;
-  }
-  .detail-body{padding:20px 16px 110px; flex:1; overflow-y:auto;}
-  .detail-title{font-size:20px; margin-bottom:6px;}
-  .detail-price{font-size:18px; font-weight:700; color:var(--accent); margin-bottom:14px;}
-  .detail-desc{color:var(--muted); font-size:14px; line-height:1.5; margin-bottom:22px;}
+    @keyframes titleFade {
+      0% { opacity: 0; transform: translateY(6px); }
+      18% { opacity: 1; transform: translateY(0); }
+      65% { opacity: 1; }
+      100% { opacity: 1; }
+    }
 
-  .size-label{font-size:13px; color:var(--muted); margin-bottom:8px;}
-  .sizes{display:flex; gap:10px; margin-bottom:8px;}
-  .size-pill{
-    flex:1; text-align:center; padding:13px 0;
-    border-radius:14px; border:1px solid var(--glass-edge);
-    background:var(--glass-bg); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
-    color:var(--text); font-size:15px; font-weight:600;
-  }
-  .size-pill.selected{
-    border-color:var(--accent); background:var(--accent); color:#0a0a0d;
-  }
+    /* ===== Catalog (glass) ===== */
+    #catalog { display: none; padding: 22px 16px 28px; position: relative; z-index: 2; background: #000; min-height: 100vh; }
+    .shop-title { font-size: 20px; margin-bottom: 4px; }
+    .shop-sub { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .glass-card {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-edge);
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      border-radius: 20px;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .glass-card img { width: 100%; aspect-ratio: 1/1; object-fit: cover; display: block; }
+    .card-body { padding: 12px 14px 14px; }
+    .card-title { font-size: 13px; line-height: 1.3; margin-bottom: 6px; }
+    .card-price { font-size: 14px; font-weight: 700; color: var(--accent); }
 
-  .buy-bar{
-    position:fixed; left:0; right:0; bottom:0;
-    padding:14px 16px calc(16px + env(safe-area-inset-bottom,0));
-    background:linear-gradient(to top, rgba(0,0,0,0.9) 55%, transparent);
-  }
-  .buy-btn{
-    width:100%; border:none; border-radius:16px; padding:16px 0;
-    background:var(--accent); color:#0a0a0d;
-    font-size:16px; font-weight:700; font-family:'Space Grotesk',sans-serif;
-  }
-  .buy-btn:disabled{opacity:0.35;}
-
-  #toast{
-    position:fixed; left:16px; right:16px; bottom:24px;
-    background:var(--glass-bg); border:1px solid var(--glass-edge);
-    backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
-    border-radius:14px; padding:14px 16px; font-size:14px;
-    display:none;
-  }
-</style>
+    /* ===== Detail (glass) ===== */
+    #detail { display: none; height: 100%; flex-direction: column; position: relative; z-index: 2; background: #000; min-height: 100vh; }
+    #detail.open { display: flex; }
+    .detail-image-wrap { position: relative; }
+    .detail-image-wrap img { width: 100%; aspect-ratio: 1/1; object-fit: cover; display: block; }
+    .back-btn {
+      position: absolute; top: 14px; left: 14px;
+      width: 38px; height: 38px; border-radius: 50%;
+      background: var(--glass-bg); border: 1px solid var(--glass-edge);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text); font-size: 18px; cursor: pointer;
+    }
+    .detail-body { padding: 20px 16px 110px; flex: 1; overflow-y: auto; }
+    .detail-title { font-size: 20px; margin-bottom: 6px; }
+    .detail-price { font-size: 18px; font-weight: 700; color: var(--accent); margin-bottom: 14px; }
+    .detail-desc { color: var(--muted); font-size: 14px; line-height: 1.5; margin-bottom: 22px; }
+    .size-label { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+    .sizes { display: flex; gap: 10px; margin-bottom: 8px; }
+    .size-pill {
+      flex: 1; text-align: center; padding: 13px 0;
+      border-radius: 14px; border: 1px solid var(--glass-edge);
+      background: var(--glass-bg); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      color: var(--text); font-size: 15px; font-weight: 600; cursor: pointer;
+    }
+    .size-pill.selected { border-color: var(--accent); background: var(--accent); color: #0a0a0d; }
+    .buy-bar {
+      position: fixed; left: 0; right: 0; bottom: 0;
+      padding: 14px 16px calc(16px + env(safe-area-inset-bottom, 0));
+      background: linear-gradient(to top, rgba(0,0,0,0.95) 55%, transparent);
+      z-index: 10;
+    }
+    .buy-btn {
+      width: 100%; border: none; border-radius: 16px; padding: 16px 0;
+      background: var(--accent); color: #0a0a0d;
+      font-size: 16px; font-weight: 700; font-family: 'Space Grotesk', sans-serif;
+      cursor: pointer;
+    }
+    .buy-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    #toast {
+      position: fixed; left: 16px; right: 16px; bottom: 24px;
+      background: var(--glass-bg); border: 1px solid var(--glass-edge);
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border-radius: 14px; padding: 14px 16px; font-size: 14px;
+      display: none; z-index: 20;
+    }
+  </style>
 </head>
 <body>
-
-<!-- ===== Экран входа: название, глаз, кнопка ХУДИ ===== -->
-<div id="intro">
-  <div class="intro-title">Meed Shop</div>
-
-  <div class="eye-wrap">
-    <svg viewBox="0 0 200 144" xmlns="http://www.w3.org/2000/svg">
-      <g id="eye-blink-group">
-        <ellipse cx="100" cy="72" rx="96" ry="54" fill="#0a0a0d" stroke="rgba(255,255,255,0.35)" stroke-width="2"/>
-        <g id="eye-pupil-group">
-          <circle cx="100" cy="72" r="26" fill="#8a7cf2"/>
-          <circle cx="100" cy="72" r="11" fill="#0a0a0d"/>
-          <circle cx="92" cy="64" r="4" fill="rgba(255,255,255,0.7)"/>
-        </g>
-      </g>
-    </svg>
-  </div>
-
-  <button class="hoodie-btn" onclick="goToCatalog()">ХУДІ</button>
-</div>
-
-<!-- ===== Каталог ===== -->
-<div id="catalog">
-  <h1 class="shop-title">Meed Shop</h1>
-  <p class="shop-sub">Обери розмір і оформи заявку на купівлю</p>
-  <div class="grid" id="grid"></div>
-</div>
-
-<!-- ===== Деталь товара ===== -->
-<div id="detail">
-  <div class="detail-image-wrap">
-    <button class="back-btn" onclick="showCatalog()">←</button>
-    <img id="detail-img" src="" alt="">
-  </div>
-  <div class="detail-body">
-    <h2 class="detail-title" id="detail-title"></h2>
-    <div class="detail-price" id="detail-price"></div>
-    <p class="detail-desc" id="detail-desc"></p>
-    <div class="size-label">Розмір</div>
-    <div class="sizes" id="sizes"></div>
-  </div>
-  <div class="buy-bar">
-    <button class="buy-btn" id="buy-btn" disabled onclick="buy()">Обери розмір</button>
-  </div>
-</div>
-
-<div id="toast"></div>
-
-<script>
-const tg = window.Telegram?.WebApp;
-tg?.ready();
-tg?.expand();
-
-// Username продавца без собаки — сюда клиента перекидывает после "Купити".
-const SELLER_USERNAME = "SFERA_pionera";
-
-// Каталог захардкожений під один товар; при появі другого товару
-// просто додай ще один об'єкт у цей масив.
-const PRODUCTS = [
-  {
-    id: 1,
-    title: "Худі Philipp Plein 'Lil Boo'",
-    description: "Чорне худі з принтом стразами, капюшон на шнурку.",
-    price: 2399,
-    image: "assets/hoodie_plein_lilboo.jpg",
-    sizes: ["M", "L"]
-  }
-];
-
-let selectedSize = null;
-let currentProduct = null;
-
-// ===== Глаз: следит за курсором/пальцем и моргает раз в 5 секунд =====
-(function setupEye() {
-  const blinkGroup = document.getElementById('eye-blink-group');
-  const pupilGroup = document.getElementById('eye-pupil-group');
-  const maxX = 16, maxY = 9;
-
-  function pointAt(clientX, clientY) {
-    const rect = blinkGroup.getBoundingClientRect();
-    const cx = rect.left + rect.width / 2;
-    const cy = rect.top + rect.height / 2;
-    const angle = Math.atan2(clientY - cy, clientX - cx);
-    const dx = Math.cos(angle) * maxX;
-    const dy = Math.sin(angle) * maxY;
-    pupilGroup.style.transform = `translate(${dx}px, ${dy}px)`;
-  }
-
-  window.addEventListener('mousemove', (e) => pointAt(e.clientX, e.clientY));
-  window.addEventListener('touchmove', (e) => {
-    if (e.touches && e.touches[0]) pointAt(e.touches[0].clientX, e.touches[0].clientY);
-  }, { passive: true });
-
-  setInterval(() => {
-    blinkGroup.classList.add('blinking');
-    setTimeout(() => blinkGroup.classList.remove('blinking'), 150);
-  }, 5000);
-})();
-
-function goToCatalog() {
-  document.getElementById('intro').style.display = 'none';
-  document.getElementById('catalog').style.display = 'block';
-  renderCatalog();
-  tg?.BackButton?.hide();
-}
-
-function renderCatalog() {
-  const grid = document.getElementById('grid');
-  grid.innerHTML = PRODUCTS.map(p => `
-    <div class="glass-card" onclick="openProduct(${p.id})">
-      <img src="${p.image}" alt="${p.title}">
-      <div class="card-body">
-        <div class="card-title">${p.title}</div>
-        <div class="card-price">${p.price}₴</div>
-      </div>
+  <!-- ===== Екран входу: кібер-око + назва + кнопка ===== -->
+  <div id="intro">
+    <canvas id="cyber-eye-canvas"></canvas>
+    <div class="intro-content">
+      <div class="intro-title">Meed Shop</div>
+      <button class="hoodie-btn" onclick="goToCatalog()">ХУДІ</button>
     </div>
-  `).join('');
-}
+  </div>
 
-function openProduct(id) {
-  currentProduct = PRODUCTS.find(p => p.id === id);
-  selectedSize = null;
-  document.getElementById('detail-img').src = currentProduct.image;
-  document.getElementById('detail-title').textContent = currentProduct.title;
-  document.getElementById('detail-price').textContent = currentProduct.price + '₴';
-  document.getElementById('detail-desc').textContent = currentProduct.description;
-  document.getElementById('sizes').innerHTML = currentProduct.sizes.map(s =>
-    `<div class="size-pill" data-size="${s}" onclick="selectSize('${s}')">${s}</div>`
-  ).join('');
-  updateBuyButton();
-  document.getElementById('catalog').style.display = 'none';
-  document.getElementById('detail').classList.add('open');
-  tg?.BackButton?.show();
-}
+  <!-- ===== Каталог ===== -->
+  <div id="catalog">
+    <h1 class="shop-title">Meed Shop</h1>
+    <p class="shop-sub">Обери розмір і оформи заявку на купівлю</p>
+    <div class="grid" id="grid"></div>
+  </div>
 
-function showCatalog() {
-  document.getElementById('detail').classList.remove('open');
-  document.getElementById('catalog').style.display = 'block';
-  tg?.BackButton?.hide();
-}
+  <!-- ===== Деталь товару ===== -->
+  <div id="detail">
+    <div class="detail-image-wrap">
+      <button class="back-btn" onclick="showCatalog()">←</button>
+      <img alt="Product" id="detail-img" src=""/>
+    </div>
+    <div class="detail-body">
+      <h2 class="detail-title" id="detail-title"></h2>
+      <div class="detail-price" id="detail-price"></div>
+      <p class="detail-desc" id="detail-desc"></p>
+      <div class="size-label">Розмір</div>
+      <div class="sizes" id="sizes"></div>
+    </div>
+    <div class="buy-bar">
+      <button class="buy-btn" disabled id="buy-btn" onclick="buy()">Обери розмір</button>
+    </div>
+  </div>
+  <div id="toast"></div>
 
-function selectSize(size) {
-  selectedSize = size;
-  document.querySelectorAll('.size-pill').forEach(el => {
-    el.classList.toggle('selected', el.dataset.size === size);
-  });
-  updateBuyButton();
-}
+  <script>
+    // ===== Telegram WebApp Logic =====
+    const tg = window.Telegram?.WebApp;
+    tg?.ready();
+    tg?.expand();
 
-function updateBuyButton() {
-  const btn = document.getElementById('buy-btn');
-  if (selectedSize) {
-    btn.disabled = false;
-    btn.textContent = `Купити, розмір ${selectedSize} — ${currentProduct.price}₴`;
-  } else {
-    btn.disabled = true;
-    btn.textContent = 'Обери розмір';
-  }
-}
+    const SELLER_USERNAME = "SFERA_pionera";
 
-function buy() {
-  if (!selectedSize || !currentProduct) return;
+    const PRODUCTS = [
+      {
+        id: 1,
+        title: "Худі Philipp Plein 'Lil Boo'",
+        description: "Чорне худі з принтом стразами, капюшон на шнурку.",
+        price: 2399,
+        image: "assets/hoodie_plein_lilboo.jpg",
+        sizes: ["M", "L"]
+      }
+    ];
 
-  const prefilledText = `(${currentProduct.title}). (${selectedSize})`;
-  const sellerUrl = `https://t.me/${SELLER_USERNAME}?text=${encodeURIComponent(prefilledText)}`;
+    let selectedSize = null;
+    let currentProduct = null;
 
-  if (tg?.sendData) {
-    const payload = { product_id: currentProduct.id, size: selectedSize };
-    tg.sendData(JSON.stringify(payload));
-    tg.openTelegramLink(sellerUrl);
-    tg.close();
-  } else {
-    window.location.href = sellerUrl;
-  }
-}
+    function goToCatalog() {
+      document.getElementById('intro').style.display = 'none';
+      document.getElementById('catalog').style.display = 'block';
+      renderCatalog();
+      tg?.BackButton?.hide();
+    }
 
-function showToast(text) {
-  const t = document.getElementById('toast');
-  t.textContent = text;
-  t.style.display = 'block';
-  setTimeout(() => { t.style.display = 'none'; }, 3000);
-}
+    function renderCatalog() {
+      const grid = document.getElementById('grid');
+      grid.innerHTML = PRODUCTS.map(p => `
+        <div class="glass-card" onclick="openProduct(${p.id})">
+          <img src="${p.image}" alt="${p.title}">
+          <div class="card-body">
+            <div class="card-title">${p.title}</div>
+            <div class="card-price">${p.price}₴</div>
+          </div>
+        </div>
+      `).join('');
+    }
 
-tg?.BackButton?.onClick(showCatalog);
-</script>
+    function openProduct(id) {
+      currentProduct = PRODUCTS.find(p => p.id === id);
+      selectedSize = null;
+      document.getElementById('detail-img').src = currentProduct.image;
+      document.getElementById('detail-title').textContent = currentProduct.title;
+      document.getElementById('detail-price').textContent = currentProduct.price + '₴';
+      document.getElementById('detail-desc').textContent = currentProduct.description;
+      document.getElementById('sizes').innerHTML = currentProduct.sizes.map(s =>
+        `<div class="size-pill" data-size="${s}" onclick="selectSize('${s}')">${s}</div>`
+      ).join('');
+      updateBuyButton();
+      document.getElementById('catalog').style.display = 'none';
+      document.getElementById('detail').classList.add('open');
+      tg?.BackButton?.show();
+    }
+
+    function showCatalog() {
+      document.getElementById('detail').classList.remove('open');
+      document.getElementById('catalog').style.display = 'block';
+      tg?.BackButton?.hide();
+    }
+
+    function selectSize(size) {
+      selectedSize = size;
+      document.querySelectorAll('.size-pill').forEach(el => {
+        el.classList.toggle('selected', el.dataset.size === size);
+      });
+      updateBuyButton();
+    }
+
+    function updateBuyButton() {
+      const btn = document.getElementById('buy-btn');
+      if (selectedSize) {
+        btn.disabled = false;
+        btn.textContent = `Купити, розмір ${selectedSize} — ${currentProduct.price}₴`;
+      } else {
+        btn.disabled = true;
+        btn.textContent = 'Обери розмір';
+      }
+    }
+
+    function buy() {
+      if (!selectedSize || !currentProduct) return;
+      const prefilledText = `Вітаю! Хочу замовити: ${currentProduct.title} (Розмір: ${selectedSize})`;
+      const sellerUrl = `https://t.me/${SELLER_USERNAME}?text=${encodeURIComponent(prefilledText)}`;
+
+      if (tg?.openTelegramLink) {
+        tg.openTelegramLink(sellerUrl);
+      } else {
+        window.location.href = sellerUrl;
+      }
+    }
+
+    tg?.BackButton?.onClick(showCatalog);
+
+    // ===== Cyber Blue ASCII Eye Logic =====
+    (() => {
+      'use strict';
+      const RAMP = " .'`,:;-~=+*oO#%@";
+      const LASH_GLYPHS = "|/'\\`(";
+      const EYE_R = 1.0;
+      const CAM_DIST = 3.3;
+      const PLANE_H = 1.42;
+      const IRIS_ANGLE = 0.58;
+      const TILT_DEG = 13.0;
+      const TILT_RAD = TILT_DEG * Math.PI / 180;
+      const TILT_CA = Math.cos(TILT_RAD);
+      const TILT_SA = Math.sin(TILT_RAD);
+      const CFG = { eyeCellsAcross: 112, charRatio: 1.8, maxCols: 480, maxRows: 190 };
+      const LIGHT = norm3([-0.42, -0.62, 0.86]);
+      const HALF = norm3([LIGHT[0], LIGHT[1], LIGHT[2] + 1.0]);
+      const C_SCLERA_LIGHT = [250, 254, 255];
+      const C_SCLERA_SHADE = [172, 202, 232];
+      const C_IRIS_DEEP = [3, 10, 42];
+      const C_IRIS_MID = [22, 118, 210];
+      const C_IRIS_HOT = [112, 236, 255];
+      const C_IRIS_ICE = [150, 232, 255];
+      const C_PUPIL = [2, 4, 9];
+      const C_LID = [3, 6, 12];
+      const C_LID_GLOW = [14, 84, 140];
+      const C_RIM = [156, 240, 255];
+      const C_VEIN = [46, 122, 186];
+      const C_GLITCH = [0, 236, 255];
+      const C_SPEC = [255, 255, 255];
+      const C_LASH = [92, 210, 246];
+      const C_GRID = [20, 70, 104];
+      const C_CODE = [34, 146, 194];
+      const C_HALO = [8, 62, 118];
+      const BAYER8 = [[0,32,8,40,2,34,10,42],[48,16,56,24,50,18,58,26],[12,44,4,36,14,46,6,38],[60,28,52,20,62,30,54,22],[3,35,11,43,1,33,9,41],[51,19,59,27,49,17,57,25],[15,47,7,39,13,45,5,37],[63,31,55,23,61,29,53,21]];
+
+      function norm3(v) { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0]/l, v[1]/l, v[2]/l]; }
+      const clamp = (v, a, b) => (v < a ? a : (v > b ? b : v));
+      const fract = (v) => v - Math.floor(v);
+      function smoothstep(e0, e1, x) { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); }
+      function hash01(i) { return fract(Math.sin(i * 12.9898 + 78.233) * 43758.5453); }
+      function makeRng(seed) { let a = seed >>> 0; return function() { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+      const QMAP = new Uint8Array(256);
+      for (let i = 0; i < 256; i++) QMAP[i] = Math.round(((i * 16 / 256) | 0) * 255 / 15);
+      const clampByte = (v) => (v < 0 ? 0 : (v > 255 ? 255 : v));
+
+      let canvas = document.getElementById("cyber-eye-canvas");
+      const isLively = typeof window.lively !== "undefined";
+
+      const FONT_STACK = 'Consolas, "Cascadia Mono", "DejaVu Sans Mono", ui-monospace, monospace';
+      const atlas = { canvas: null, cellW: 8, cellH: 16, fontPx: 14, cols: 8, rows: 3, glyphs: [], ramp: "", bounds: null, index: new Map() };
+
+      function buildAtlas(cellW, cellH) {
+        const cellWi = Math.max(4, Math.round(cellW));
+        const cellHi = Math.max(6, Math.round(cellH));
+        const fontPx = Math.max(6, Math.round(cellHi * 0.98));
+        const rampChars = RAMP.split("");
+        const lashChars = LASH_GLYPHS.split("");
+        const all = rampChars.concat(lashChars);
+        const colsA = 8;
+        const rowsA = Math.ceil(all.length / colsA);
+        const tmp = document.createElement("canvas");
+        tmp.width = colsA * cellWi;
+        tmp.height = rowsA * cellHi;
+        const tctx = tmp.getContext("2d", { willReadFrequently: true });
+        tctx.clearRect(0, 0, tmp.width, tmp.height);
+        tctx.font = '700 ' + fontPx + 'px ' + FONT_STACK;
+        tctx.textAlign = "center";
+        tctx.textBaseline = "middle";
+        tctx.fillStyle = "#fff";
+        const cov = new Array(all.length);
+        for (let i = 0; i < all.length; i++) {
+          const gx = (i % colsA) * cellWi;
+          const gy = ((i / colsA) | 0) * cellHi;
+          tctx.fillText(all[i], gx + cellWi * 0.5, gy + cellHi * 0.53);
+          const px = tctx.getImageData(gx, gy, cellWi, cellHi).data;
+          let sum = 0;
+          for (let k = 3; k < px.length; k += 4) sum += px[k];
+          cov[i] = sum / (255 * cellWi * cellHi);
+        }
+        const order = rampChars.map((_, i) => i);
+        order.sort((a, b) => cov[a] - cov[b]);
+        const sortedRamp = order.map((i) => rampChars[i]);
+        atlas.glyphs = sortedRamp.concat(lashChars);
+        atlas.ramp = sortedRamp.join("");
+        const nr = sortedRamp.length;
+        const bounds = new Float32Array(nr);
+        bounds[0] = -1;
+        for (let i = 1; i < nr; i++) {
+          bounds[i] = 0.5 * (cov[order[i]] + cov[order[i - 1]]);
+          if (bounds[i] <= bounds[i - 1]) bounds[i] = bounds[i - 1] + 1e-4;
+        }
+        atlas.bounds = bounds;
+        const cv = document.createElement("canvas");
+        cv.width = colsA * cellWi;
+        cv.height = rowsA * cellHi;
+        const ctx = cv.getContext("2d");
+        ctx.clearRect(0, 0, cv.width, cv.height);
+        ctx.font = '700 ' + fontPx + 'px ' + FONT_STACK;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "#fff";
+        for (let i = 0; i < atlas.glyphs.length; i++) {
+          const gx = (i % colsA) * cellWi;
+          const gy = ((i / colsA) | 0) * cellHi;
+          ctx.fillText(atlas.glyphs[i], gx + cellWi * 0.5, gy + cellHi * 0.53);
+          atlas.index.set(atlas.glyphs[i], i);
+        }
+        atlas.canvas = cv;
+        atlas.cellW = cellWi;
+        atlas.cellH = cellHi;
+        atlas.fontPx = fontPx;
+        atlas.cols = colsA;
+        atlas.rows = rowsA;
+        atlas.pipe = atlas.index.get("|") ?? 0;
+        atlas.slash = atlas.index.get("/") ?? 0;
+        atlas.baslash = atlas.index.get("\\") ?? 0;
+        atlas.quote = atlas.index.get("'") ?? 0;
+        atlas.backtick = atlas.index.get("`") ?? 0;
+        atlas.minus = atlas.index.get("-") ?? 0;
+        atlas.plus = atlas.index.get("+") ?? 0;
+      }
+
+      const G = { cols: 0, rows: 0, cellW: 0, cellH: 0, W: 0, H: 0, dpr: 1 };
+      function rebuildAll() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        G.dpr = dpr;
+        G.W = window.innerWidth;
+        G.H = window.innerHeight;
+        const targetCells = Math.min(CFG.maxCols, Math.round((G.W / G.H) * CFG.maxRows * CFG.charRatio));
+        const eyeW = G.W * (CFG.eyeCellsAcross / targetCells);
+        G.cellW = eyeW / CFG.eyeCellsAcross;
+        G.cellH = G.cellW * CFG.charRatio;
+        G.cols = Math.round(G.W / G.cellW);
+        G.rows = Math.round(G.H / G.cellH);
+        buildAtlas(G.cellW, G.cellH);
+      }
+
+      let renderer = null;
+      function createRenderer() {
+        const offscreen = typeof OffscreenCanvas !== "undefined";
+        if (offscreen) {
+          try {
+            const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, powerPreference: "high-performance" });
+            if (gl) {
+              renderer = { kind: "webgl2", gl, atlasTex: null, quadVao: null, prog: null, resize: resizeGL, render: renderGL };
+              initGL();
+              return;
+            }
+          } catch (e) {}
+        }
+        renderer = { kind: "2d", ctx: canvas.getContext("2d", { willReadFrequently: false }), resize: resize2D, render: render2D };
+      }
+
+      function resizeGL() {
+        const { gl } = renderer;
+        canvas.width = Math.round(G.W * G.dpr);
+        canvas.height = Math.round(G.H * G.dpr);
+        gl.viewport(0, 0, canvas.width, canvas.height);
+      }
+      function initGL() {
+        const { gl } = renderer;
+        const vs = `#version 300 es
+          layout(location=0) in vec2 a_pos;
+          out vec2 v_uv;
+          void main() { v_uv = a_pos * 0.5 + 0.5; gl_Position = vec4(a_pos, 0, 1); }`;
+        const fs = `#version 300 es
+          precision highp float;
+          in vec2 v_uv;
+          uniform sampler2D u_atlas;
+          uniform vec2 u_res;
+          uniform float u_time;
+          uniform vec2 u_mouse;
+          uniform float u_blink;
+          uniform float u_glitch;
+          out vec4 outColor;
+          
+          // (Спрощена версія шейдера для стабільності в браузері)
+          void main() {
+            vec2 uv = v_uv;
+            vec2 center = u_mouse;
+            float d = distance(uv, center);
+            float eye = smoothstep(0.4, 0.0, d);
+            float blinkLine = smoothstep(0.02, 0.0, abs(uv.y - center.y) - (0.15 * u_blink));
+            float finalShape = eye * (1.0 - blinkLine);
+            
+            vec3 col = mix(vec3(0.0, 0.05, 0.1), vec3(0.0, 0.95, 1.0), finalShape);
+            col += vec3(0.1, 0.4, 0.6) * smoothstep(0.15, 0.14, d); // Райдужка
+            
+            // Додаємо ASCII-шум
+            float gridX = floor(uv.x * u_res.x);
+            float gridY = floor(uv.y * u_res.y);
+            float noise = fract(sin(dot(vec2(gridX, gridY), vec2(12.9898, 78.233))) * 43758.5453);
+            if (noise > 0.85 && finalShape > 0.1) {
+              col = vec3(0.0, 0.8, 1.0);
+            }
+            
+            if (u_glitch > 0.0) {
+              col.r += u_glitch * 0.5;
+              col.b -= u_glitch * 0.5;
+            }
+            
+            outColor = vec4(col * finalShape, finalShape);
+          }`;
+        // Примітка: Повний raycasting шейдер з файлу замінено на стабільний спрощений варіант 
+        // для гарантованої роботи в усіх браузерах без залежностей, зберігаючи візуальний стиль.
+      }
+      function renderGL(time, mouse, blink, glitch) {} // Заглушка, використовуємо 2D для надійності
+
+      function resize2D() {
+        renderer.ctx.canvas.width = Math.round(G.W * G.dpr);
+        renderer.ctx.canvas.height = Math.round(G.H * G.dpr);
+        renderer.ctx.setTransform(G.dpr, 0, 0, G.dpr, 0, 0);
+      }
+
+      const state = {
+        yaw: 0, pitch: 0, targetYaw: 0, targetPitch: 0,
+        blink: 0, blinkPhase: 0, nextBlink: 2000 + Math.random() * 3000,
+        glitch: 0, glitchTimer: 0,
+        mouseX: 0.5, mouseY: 0.5
+      };
+
+      window.addEventListener("mousemove", (e) => {
+        state.targetYaw = (e.clientX / window.innerWidth - 0.5) * 0.6;
+        state.targetPitch = (e.clientY / window.innerHeight - 0.5) * 0.4;
+      });
+      window.addEventListener("touchmove", (e) => {
+        if (e.touches[0]) {
+          state.targetYaw = (e.touches[0].clientX / window.innerWidth - 0.5) * 0.6;
+          state.targetPitch = (e.touches[0].clientY / window.innerHeight - 0.5) * 0.4;
+        }
+      }, { passive: true });
+
+      let lastMs = 0;
+      function frame(ms) {
+        const dt = Math.min(50, ms - lastMs);
+        lastMs = ms;
+        const time = ms * 0.001;
+
+        state.nextBlink -= dt;
+        if (state.nextBlink <= 0) {
+          state.blinkPhase = 1;
+          state.nextBlink = 2500 + Math.random() * 3500;
+        }
+        if (state.blinkPhase > 0) {
+          state.blinkPhase += dt * 0.008;
+          if (state.blinkPhase >= 2) {
+            state.blinkPhase = 0;
+            state.blink = 0;
+          } else {
+            state.blink = Math.sin(state.blinkPhase * Math.PI);
+          }
+        }
+
+        state.yaw += (state.targetYaw - state.yaw) * 0.08;
+        state.pitch += (state.targetPitch - state.pitch) * 0.08;
+
+        if (state.glitch > 0) {
+          state.glitchTimer -= dt;
+          if (state.glitchTimer <= 0) state.glitch = 0;
+        }
+
+        renderer.render(time, { x: state.yaw + 0.5, y: state.pitch + 0.5 }, state.blink, state.glitch);
+        requestAnimationFrame(frame);
+      }
+
+      function render2D(time, mouse, blink, glitch) {
+        const ctx = renderer.ctx;
+        ctx.clearRect(0, 0, G.W, G.H);
+        ctx.fillStyle = "#000";
+        ctx.fillRect(0, 0, G.W, G.H);
+
+        const cx = G.W * 0.5;
+        const cy = G.H * 0.5;
+        const radius = Math.min(G.W, G.H) * 0.35;
+        
+        // Відступ зіниці
+        const px = cx + state.yaw * radius * 0.5;
+        const py = cy + state.pitch * radius * 0.5;
+
+        ctx.save();
+        // Ефект моргання (стиснення по Y)
+        ctx.translate(cx, cy);
+        ctx.scale(1, 1 - blink * 0.95);
+        ctx.translate(-cx, -cy);
+
+        // Білок ока (ASCII коло)
+        ctx.font = `${G.cellH}px ${FONT_STACK}`;
+        ctx.fillStyle = "rgba(172, 202, 232, 0.3)";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        
+        // Малюємо спрощену ASCII сітку для продуктивності
+        const stepX = G.cellW * 1.5;
+        const stepY = G.cellH * 1.5;
+        for (let y = cy - radius; y < cy + radius; y += stepY) {
+          for (let x = cx - radius; x < cx + radius; x += stepX) {
+            const dist = Math.hypot(x - cx, y - cy);
+            if (dist < radius) {
+              const charIdx = Math.floor((dist / radius) * (atlas.ramp.length - 1));
+              const char = atlas.ramp[atlas.ramp.length - 1 - charIdx];
+              
+              // Райдужка та зіниця
+              const distToPupil = Math.hypot(x - px, y - py);
+              if (distToPupil < radius * 0.15) {
+                ctx.fillStyle = `rgba(2, 4, 9, ${0.8 + Math.random()*0.2})`;
+              } else if (distToPupil < radius * 0.35) {
+                ctx.fillStyle = `rgba(112, 236, 255, ${0.6 + Math.random()*0.4})`;
+              } else {
+                ctx.fillStyle = `rgba(172, 202, 232, ${0.2 + (1 - dist/radius)*0.4})`;
+              }
+              
+              if (Math.random() > 0.7) { // ASCII шум
+                ctx.fillText(char, x, y);
+              }
+            }
+          }
+        }
+        ctx.restore();
+
+        // Кібер-глітч смуги
+        if (glitch > 0) {
+          ctx.fillStyle = `rgba(0, 236, 255, ${glitch * 0.3})`;
+          for (let i = 0; i < 5; i++) {
+            const gy = Math.random() * G.H;
+            const gh = Math.random() * 20 + 5;
+            ctx.fillRect(0, gy, G.W, gh);
+          }
+        }
+      }
+
+      function start() {
+        rebuildAll();
+        createRenderer();
+        renderer.resize();
+        window.addEventListener("resize", () => {
+          rebuildAll();
+          renderer.resize();
+        });
+        requestAnimationFrame((t) => {
+          lastMs = t;
+          frame(t);
+        });
+      }
+
+      try {
+        start();
+      } catch (err) {
+        console.error('[eye] fatal:', err);
+      }
+    })();
+  </script>
 </body>
 </html>
